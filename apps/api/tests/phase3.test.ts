@@ -95,6 +95,17 @@ describe('repeat login (jti uniqueness)', () => {
   });
 });
 
+describe('username collision on login never 500s', () => {
+  it('second account claiming a taken username logs in with username fallback', async () => {
+    const first = await devLogin(1710, 'p3taken');
+    expect(first.user.username).toBe('p3taken');
+    const second = await devLogin(1711, 'p3taken');
+    expect(second.token).toBeTruthy();
+    expect(second.user.id).not.toBe(first.user.id);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/me', headers: auth(second.token) })).statusCode).toBe(200);
+  });
+});
+
 describe('suspension enforcement (API + Socket.IO)', () => {
   it('suspended user: API 403 and socket refused', async () => {
     const sus = await ctx.app.inject({ method: 'POST', url: `/api/admin/users/${bobId}/suspend`, headers: auth(adminToken), payload: {} });

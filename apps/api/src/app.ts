@@ -190,10 +190,13 @@ export async function createApp(overrides: Partial<AppConfig> = {}) {
     let u = await first(db.select().from(S.users).where(eq(S.users.telegramId, tg.id)));
     const isAdminBootstrap = cfg.adminTelegramIds.includes(String(tg.id));
     if (!u) {
-      u = await insertGet(S.users, { telegramId: tg.id, username: tg.username || null, firstName: tg.first_name || null, lastName: tg.last_name || null, photoUrl: tg.photo_url || null, role: isAdminBootstrap ? 'superadmin' : 'user' });
+      const base = { telegramId: tg.id, firstName: tg.first_name || null, lastName: tg.last_name || null, photoUrl: tg.photo_url || null, role: isAdminBootstrap ? 'superadmin' : 'user' };
+      try { u = await insertGet(S.users, { ...base, username: tg.username || null }); }
+      catch { u = await insertGet(S.users, { ...base, username: null }); } // username taken by another account — never 500 on login
       await safeInsert(S.userProfiles, { userId: u.id, displayName: [tg.first_name, tg.last_name].filter(Boolean).join(' ') || tg.username || 'User' });
     } else {
-      await db.update(S.users).set({ username: tg.username || u.username, firstName: tg.first_name || u.firstName, lastName: tg.last_name || u.lastName, photoUrl: tg.photo_url || u.photoUrl, lastSeenAt: new Date(), ...(isAdminBootstrap ? { role: 'superadmin' } : {}) }).where(eq(S.users.id, u.id));
+      try { await db.update(S.users).set({ username: tg.username || u.username, firstName: tg.first_name || u.firstName, lastName: tg.last_name || u.lastName, photoUrl: tg.photo_url || u.photoUrl, lastSeenAt: new Date(), ...(isAdminBootstrap ? { role: 'superadmin' } : {}) }).where(eq(S.users.id, u.id)); }
+      catch { await db.update(S.users).set({ firstName: tg.first_name || u.firstName, lastName: tg.last_name || u.lastName, photoUrl: tg.photo_url || u.photoUrl, lastSeenAt: new Date(), ...(isAdminBootstrap ? { role: 'superadmin' } : {}) }).where(eq(S.users.id, u.id)); }
       u = await getUser(u.id);
     }
     return u;
