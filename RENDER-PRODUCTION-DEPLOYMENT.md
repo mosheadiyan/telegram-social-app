@@ -122,6 +122,20 @@ free allowances apply; spin-down after ~15 min idle.
 6. Sustained-load capacity on Render hardware not measured (would burn free instances); re-run
    `scripts/loadtest-sustained.mjs` against a paid staging instance before scaling claims.
 
+## Hotfix 2026-12-23 — production auth 500 ("Server error" in Mini App)
+**Root cause (reproduced live before fixing):** `users.telegram_id` was MariaDB `INT` (signed 32-bit,
+max 2,147,483,647) but real Telegram user IDs exceed that (e.g. 9.9e9) → `ER_DATA_TOO_LONG (1264)` on
+first mutating login → generic production 500. Fake initData returned 401 (signature check precedes DB),
+which is why health checks looked fine. **Fix:** `telegram_id` → `BIGINT` (migration `0002_romantic_viper`),
+regression-tested on real MariaDB with a 9,211,119,569 ID.
+**Second bug found by live re-probe:** same-second re-logins produced identical JWTs colliding on
+`user_sessions_token_hash_unique` → 500. **Fix:** random `jti` per token + tolerant session insert.
+**Third edge hardened:** username-unique collision on login now falls back to `username=null` instead of 500.
+**Frontend:** auth failures now show specific guidance (401 reopen / 503 config / 5xx retry) instead of raw text.
+Deployed (API Docker + frontend): signed big-ID probe against production went 500 → **200** (twice in a row),
+small-ID username-collision probe → **200** with fallback. Unlicensed probe accounts correctly land on the
+license-activation path (`licensed:false`). Tests: **52/52** (49 preserved + bigint + jti + collision regressions).
+
 **Summary statuses:** Render services live **VERIFIED** · MariaDB (co-located) **VERIFIED** (ephemeral) ·
 Redis **VERIFIED** · Telegram live (getMe/commands/menu/webhook/secret) **VERIFIED** · Frontend/API wiring **VERIFIED** ·
 S3 media persistence **BLOCKED** · Automated backups on Render **NOT VERIFIED** · Admin bootstrap **IMPLEMENTED BUT NOT LIVE-VERIFIED** (pending owner's Telegram ID).
