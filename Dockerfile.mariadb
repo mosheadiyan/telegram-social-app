@@ -1,0 +1,5 @@
+# MariaDB 10.11 for the Render private service (persistent disk mounted at /var/lib/mysql).
+# Data directory is on the Render persistent disk — never the container layer.
+FROM mariadb:10.11
+# Healthcheck used by the image entrypoint ecosystem / manual checks.
+HEALTHCHECK CMD mariadb-admin ping -h localhost -uroot -p"$MARIADB_ROOT_PASSWORD" || exit 1

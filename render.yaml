@@ -1,0 +1,108 @@
+# Render Blueprint — Telegram Social Platform
+# Services (all in oregon for private networking):
+#   tg-mariadb  (private service, Docker mariadb:10.11, persistent disk /var/lib/mysql)
+#   tg-redis    (Render Key Value, internal-only)
+#   tg-api      (Node 22 web service)
+#   tg-frontend (static site)
+# Secrets marked sync:false are prompted in the Render Dashboard at blueprint apply.
+# NEVER commit real secret values to this file.
+services:
+  - type: pserv
+    runtime: docker
+    name: tg-mariadb
+    dockerfilePath: ./Dockerfile.mariadb
+    plan: 0.5c-512mb
+    region: oregon
+    disk:
+      name: data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MARIADB_ROOT_PASSWORD
+        generateValue: true
+      - key: MARIADB_PASSWORD
+        generateValue: true
+      - key: MARIADB_USER
+        value: tg
+      - key: MARIADB_DATABASE
+        value: tgsocial
+      - key: PORT
+        value: '3306'
+
+  - type: keyvalue
+    name: tg-redis
+    plan: 256mb
+    region: oregon
+    ipAllowList: [] # internal connections only
+
+  - type: web
+    runtime: node
+    name: tg-api
+    plan: 1c-2g
+    region: oregon
+    buildCommand: npm ci --include=dev && npm run build -w @tg/api
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BOT_TOKEN
+        sync: false # Telegram bot token (BotFather) — enter in dashboard, never commit
+      - key: TELEGRAM_BOT_USERNAME
+        value: PrimeZempire_bot
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false # long random string; must also be used for setWebhook secret_token
+      - key: MINI_APP_URL
+        sync: false # https://<tg-frontend>.onrender.com (fill after frontend service exists)
+      - key: ADMIN_TELEGRAM_IDS
+        sync: false # your numeric Telegram user ID (comma-separated)
+      - key: WEB_ORIGIN
+        sync: false # https://<tg-frontend>.onrender.com (CORS origin)
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: tg-mariadb
+          property: host
+      - key: DB_USER
+        value: tg
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: tg-mariadb
+          envVarKey: MARIADB_PASSWORD
+      - key: DB_NAME
+        value: tgsocial
+      - key: DB_PORT
+        value: '3306'
+      - key: DB_POOL_SIZE
+        value: '15'
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tg-redis
+          property: connectionString
+
+  - type: web
+    runtime: static
+    name: tg-frontend
+    buildCommand: npm ci --include=dev && npm run build -w @tg/web
+    staticPublishPath: ./apps/web/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      - key: VITE_API_URL
+        sync: false # https://<tg-api>.onrender.com (fill after API service URL is known)

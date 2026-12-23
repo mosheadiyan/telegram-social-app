@@ -1,0 +1,19 @@
+[Unit]
+Description=Telegram Social Mini App API (Fastify + Socket.IO)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/telegram-social
+EnvironmentFile=/var/www/telegram-social/.env
+ExecStart=/usr/bin/node apps/api/dist/server.js
+Restart=on-failure
+RestartSec=5
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/www/telegram-social/data
+
+[Install]
+WantedBy=multi-user.target
