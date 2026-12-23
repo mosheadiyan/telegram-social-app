@@ -1,6 +1,6 @@
 // MariaDB/MySQL dialect schema — identical table/column names, indexes and
 // relationships to db/schema.ts (SQLite). Generated/verified against MariaDB 10.11.
-import { mysqlTable, varchar, text, int, datetime, uniqueIndex, index } from 'drizzle-orm/mysql-core';
+import { mysqlTable, varchar, text, int, bigint, datetime, uniqueIndex, index } from 'drizzle-orm/mysql-core';
 import { randomUUID } from 'node:crypto';
 
 const id = () => varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID());
@@ -9,7 +9,8 @@ const created = () => ({ createdAt: ts('created_at') });
 const uid = (name: string) => varchar(name, { length: 36 });
 
 export const users = mysqlTable('users', {
-  id: id(), telegramId: int('telegram_id').notNull().unique(),
+  // Telegram user IDs exceed signed 32-bit int (e.g. 9.2e9) — MUST be bigint (mode number: < 2^53).
+  id: id(), telegramId: bigint('telegram_id', { mode: 'number' }).notNull().unique(),
   username: varchar('username', { length: 191 }).unique(), firstName: varchar('first_name', { length: 191 }), lastName: varchar('last_name', { length: 191 }),
   photoUrl: text('photo_url'), role: varchar('role', { length: 32 }).notNull().default('user'),
   suspended: int('suspended').notNull().default(0),

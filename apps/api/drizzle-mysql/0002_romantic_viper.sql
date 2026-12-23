@@ -1,0 +1,1 @@
+ALTER TABLE `users` MODIFY COLUMN `telegram_id` bigint NOT NULL;

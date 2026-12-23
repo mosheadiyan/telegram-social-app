@@ -66,6 +66,13 @@ describeDb('MariaDB integration (real server)', () => {
     expect(codes.filter((c) => c === 409).length).toBe(4);
   });
 
+  it('telegram_id beyond 32-bit int range works (bigint regression: real Telegram IDs > 2^31)', async () => {
+    const big = JSON.parse((await ctx.app.inject({ method: 'POST', url: '/api/auth/dev', payload: { telegramId: 9211119569, username: 'bigid_user', firstName: 'Big' } })).body);
+    expect(big.user.telegramId).toBe(9211119569);
+    const me = await ctx.app.inject({ method: 'GET', url: '/api/me', headers: auth(big.token) });
+    expect(me.statusCode).toBe(200);
+  });
+
   it('failed second activation leaves license state unchanged (rollback)', async () => {
     const lics = JSON.parse((await ctx.app.inject({ method: 'GET', url: '/api/admin/licenses?status=active', headers: auth(adminToken) })).body);
     const before = lics.find((l: any) => l.boundUserId === aliceId);

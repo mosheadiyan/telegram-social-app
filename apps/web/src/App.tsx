@@ -35,7 +35,12 @@ export default function App() {
       const initData = telegramInitData();
       if (initData) { const r = await api('/api/auth/telegram', { method: 'POST', json: { initData } }); setToken(r.token); setUser(r.user); setLicensed(r.licensed); }
       else if (getToken()) { const r = await api('/api/me'); setUser(r.user); setLicensed(r.licensed); if (r.user?.language) setLang(r.user.language); }
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) {
+      if (e.status === 401) setError('Telegram sign-in failed. Please close and reopen the Mini App from the bot chat.');
+      else if (e.status === 503) setError(e.message || 'Sign-in is not configured on the server yet.');
+      else if (e.status >= 500) setError('The server had a temporary error. Please reopen the Mini App in a minute.');
+      else setError(e.message || 'Sign-in failed. Please reopen the Mini App from the bot chat.');
+    }
     setLoading(false);
   }
   useEffect(() => { boot(); }, []);
