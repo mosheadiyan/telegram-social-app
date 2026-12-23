@@ -77,7 +77,7 @@ export default function App() {
     </div>
   );
 
-  if (!licensed) return (
+  if (!licensed && !['admin', 'superadmin'].includes(user.role)) return (
     <div className="screen">
       {toast && <div className={`toast ${toast.err ? 'err' : ''}`}>{toast.msg}</div>}
       <div className="hero" style={{ marginTop: 30 }}>
