@@ -51,13 +51,13 @@ services:
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false # must match the local .env value used for setWebhook secret_token
       - key: MINI_APP_URL
-        sync: false # https://tg-frontend.onrender.com (adjust if Render assigns a different subdomain)
+        value: https://tg-frontend-gzfu.onrender.com
       - key: ADMIN_TELEGRAM_IDS
         sync: false # your numeric Telegram user ID (comma-separated)
       - key: ADMIN_BOOTSTRAP_SECRET
         generateValue: true # Render-generated; use once via POST /api/admin/bootstrap, then remove
       - key: WEB_ORIGIN
-        sync: false # https://tg-frontend.onrender.com (CORS origin; adjust to assigned subdomain)
+        value: https://tg-frontend-gzfu.onrender.com
       - key: DB_HOST
         fromService:
           type: web
@@ -103,4 +103,4 @@ services:
         value: public, max-age=31536000, immutable
     envVars:
       - key: VITE_API_URL
-        sync: false # https://tg-api.onrender.com (adjust to assigned subdomain)
+        value: https://tg-api-njmb.onrender.com
