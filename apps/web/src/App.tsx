@@ -107,7 +107,7 @@ export default function App() {
         {tab === 'groups' && <Groups notify={notify} T={T} currentUser={user} socketRef={socketRef} />}
         {tab === 'channels' && <Channels notify={notify} T={T} currentUser={user} />}
         {tab === 'discover' && <Discover notify={notify} T={T} currentUser={user} goChat={() => setTab('chats')} />}
-        {tab === 'profile' && <Profile user={user} setUser={setUser} notify={notify} T={T} lang={lang} setLang={setLang} dark={dark} setDark={setDark} logout={logout} />}
+        {tab === 'profile' && <Profile user={user} setUser={setUser} notify={notify} T={T} lang={lang} setLang={setLang} dark={dark} setDark={setDark} logout={logout} licensed={licensed} onLicensed={() => api('/api/me').then((r: any) => { setUser(r.user); setLicensed(r.licensed); }).catch(() => {})} />}
         {tab === 'admin' && ['admin', 'superadmin', 'moderator'].includes(user.role) && <Admin notify={notify} T={T} user={user} />}
       </div>
       <nav className="bottom">
@@ -272,7 +272,8 @@ function Discover({ notify, T, currentUser, goChat }: any) {
 }
 
 // ---------- Profile ----------
-function Profile({ user, setUser, notify, T, lang, setLang, dark, setDark, logout }: any) {
+function Profile({ user, setUser, notify, T, lang, setLang, dark, setDark, logout, licensed, onLicensed }: any) {
+  const [licKey, setLicKey] = useState('');
   const [form, setForm] = useState({ displayName: user.displayName || '', bio: user.bio || '', username: user.username || '', photoUrl: user.photoUrl || '', onlinePrivacy: user.onlinePrivacy, lastSeenPrivacy: user.lastSeenPrivacy });
   const [blocked, setBlocked] = useState<any[]>([]); const [notifs, setNotifs] = useState<any[]>([]);
   const load = async () => { try { setBlocked(await api('/api/me/blocked')); } catch {} try { setNotifs(await api('/api/notifications')); } catch {} };
@@ -289,6 +290,7 @@ function Profile({ user, setUser, notify, T, lang, setLang, dark, setDark, logou
         <label>Online status privacy</label><select value={form.onlinePrivacy} onChange={(e) => setForm({ ...form, onlinePrivacy: e.target.value })}><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select>
         <label>Last seen privacy</label><select value={form.lastSeenPrivacy} onChange={(e) => setForm({ ...form, lastSeenPrivacy: e.target.value })}><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select>
         <div className="row" style={{ marginTop: 14 }}><button className="btn" onClick={save}>{T('save')}</button><button className="btn ghost" onClick={() => setDark(!dark)}>{dark ? '☀️ Light' : '🌙 Dark'}</button><button className="btn danger" onClick={logout}>{T('logout')}</button></div>
+        {!licensed && <div style={{ marginTop: 16, borderTop: '1px solid var(--line)', paddingTop: 12 }}><label>🔑 License key</label><div className="row"><input value={licKey} onChange={(e) => setLicKey(e.target.value)} placeholder="TG-XXXX-XXXX-XXXX-XXXX" style={{ textTransform: 'uppercase' }} /><button className="btn gold" onClick={async () => { try { await api('/api/licenses/activate', { method: 'POST', json: { key: licKey } }); notify('✅ License activated'); onLicensed?.(); } catch (e: any) { notify(e.message, true); } }}>Activate</button></div><p className="muted small">Admins can activate here (Admin tab → generate a key first).</p></div>}
       </div>
       <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
         <div className="card"><div className="row"><h3 className="grow" style={{ margin: 0 }}>🔔 {T('notifications')}</h3><button className="btn ghost sm" onClick={async () => { await api('/api/notifications/read', { method: 'PATCH', json: {} }); load(); }}>Mark all read</button></div>
