@@ -85,6 +85,16 @@ describe('Telegram impersonation resistance', () => {
   });
 });
 
+describe('repeat login (jti uniqueness)', () => {
+  it('two logins in the same second produce distinct tokens and both work', async () => {
+    const a = await devLogin(1701, 'p3alice');
+    const b = await devLogin(1701, 'p3alice');
+    expect(a.token).not.toBe(b.token);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/me', headers: auth(a.token) })).statusCode).toBe(200);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/me', headers: auth(b.token) })).statusCode).toBe(200);
+  });
+});
+
 describe('suspension enforcement (API + Socket.IO)', () => {
   it('suspended user: API 403 and socket refused', async () => {
     const sus = await ctx.app.inject({ method: 'POST', url: `/api/admin/users/${bobId}/suspend`, headers: auth(adminToken), payload: {} });

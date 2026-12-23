@@ -182,7 +182,8 @@ export async function createApp(overrides: Partial<AppConfig> = {}) {
   }
   async function issueSession(u: AnyRow) {
     const token = signJwt({ sub: u.id, telegramId: u.telegramId, role: u.role }, cfg.jwtSecret);
-    await db.insert(S.userSessions).values({ id: randomUUID(), userId: u.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 7 * 864e5) });
+    try { await db.insert(S.userSessions).values({ id: randomUUID(), userId: u.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 7 * 864e5) }); }
+    catch { /* identical token already has a session row — auth still valid */ }
     return token;
   }
   async function upsertTelegramUser(tg: { id: number; username?: string; first_name?: string; last_name?: string; photo_url?: string }) {

@@ -14,7 +14,9 @@ export const licensePrefix = (raw: string) => raw.trim().toUpperCase().slice(0, 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 export function signJwt(payload: Record<string, unknown>, secret: string, ttlSec = 7 * 24 * 3600): string {
   const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = b64url(JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + ttlSec }));
+  // jti makes every token unique: same-second re-logins must not collide on
+  // user_sessions.token_hash UNIQUE (observed as production 500 on repeat login).
+  const body = b64url(JSON.stringify({ ...payload, jti: randomBytes(16).toString('hex'), iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + ttlSec }));
   const sig = createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
   return `${header}.${body}.${sig}`;
 }
