@@ -1,28 +1,11 @@
 # Render Blueprint — Telegram Social Platform (FREE tier)
-# Services (all in oregon for private networking):
-#   tg-mariadb  (Docker web service, mariadb:10.11, free plan — NO persistent disk on free)
+#   tg-api      (Docker web service: Node 22 API + co-located MariaDB 10.11 on localhost;
+#                free web services cannot receive private-network connections)
 #   tg-redis    (Render Key Value free, internal-only)
-#   tg-api      (Node 22 web service, free plan — spins down when idle)
 #   tg-frontend (static site, free)
 # Secrets marked sync:false are prompted in the Render Dashboard at blueprint apply.
 # NEVER commit real secret values to this file.
 services:
-  - type: web
-    runtime: docker
-    name: tg-mariadb
-    dockerfilePath: ./Dockerfile.mariadb
-    plan: free
-    region: oregon
-    envVars:
-      - key: MARIADB_ROOT_PASSWORD
-        generateValue: true
-      - key: MARIADB_PASSWORD
-        generateValue: true
-      - key: MARIADB_USER
-        value: tg
-      - key: MARIADB_DATABASE
-        value: tgsocial
-
   - type: keyvalue
     name: tg-redis
     plan: free
@@ -30,12 +13,11 @@ services:
     ipAllowList: [] # internal connections only
 
   - type: web
-    runtime: node
+    runtime: docker
     name: tg-api
+    dockerfilePath: ./Dockerfile.api
     plan: free
     region: oregon
-    buildCommand: npm ci --include=dev && npm run build -w @tg/api
-    startCommand: node apps/api/dist/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -44,6 +26,8 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
+      - key: MARIADB_PASSWORD
+        generateValue: true # used by the co-located MariaDB init + API DB connection
       - key: BOT_TOKEN
         sync: false # Telegram bot token (BotFather) — enter in dashboard, never commit
       - key: TELEGRAM_BOT_USERNAME
@@ -59,24 +43,13 @@ services:
       - key: WEB_ORIGIN
         value: https://tg-frontend-gzfu.onrender.com
       - key: DB_HOST
-        fromService:
-          type: web
-          name: tg-mariadb
-          property: host
+        value: 127.0.0.1
       - key: DB_USER
         value: tg
-      - key: DB_PASSWORD
-        fromService:
-          type: web
-          name: tg-mariadb
-          envVarKey: MARIADB_PASSWORD
       - key: DB_NAME
         value: tgsocial
       - key: DB_PORT
-        fromService:
-          type: web
-          name: tg-mariadb
-          property: port
+        value: '3306'
       - key: DB_POOL_SIZE
         value: '10'
       - key: REDIS_URL

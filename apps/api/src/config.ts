@@ -31,7 +31,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   // (Render private-service wiring: host + password referenced from the MariaDB service).
   if (!process.env.DATABASE_URL && process.env.DB_HOST) {
     const user = encodeURIComponent(process.env.DB_USER || 'tg');
-    const pass = encodeURIComponent(process.env.DB_PASSWORD || '');
+    const pass = encodeURIComponent(process.env.DB_PASSWORD || process.env.MARIADB_PASSWORD || '');
     const port = process.env.DB_PORT || '3306';
     const name = process.env.DB_NAME || 'tgsocial';
     // Render private networking: bare service names resolve as <name>.internal (ENOTFOUND otherwise).
