@@ -33,7 +33,9 @@ if (APPLY) {
   const username = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '');
   out.setMyCommands = await api('setMyCommands', { commands: [{ command: 'start', description: 'Open the Mini App' }, { command: 'help', description: 'Help' }, { command: 'app', description: 'Open the Mini App' }] });
   out.setChatMenuButton = miniAppUrl ? await api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open App', web_app: { url: miniAppUrl } } }) : { skipped: 'MINI_APP_URL not set' };
-  out.setWebhook = (miniAppUrl && process.env.TELEGRAM_WEBHOOK_SECRET) ? await api('setWebhook', { url: `${miniAppUrl.replace(/\/$/, '')}/telegram/webhook`, secret_token: process.env.TELEGRAM_WEBHOOK_SECRET, drop_pending_updates: false }) : { skipped: 'MINI_APP_URL/TELEGRAM_WEBHOOK_SECRET not set' };
+  // Webhook lives on the API host, NOT the Mini App (frontend) host.
+  const webhookUrl = process.env.TELEGRAM_WEBHOOK_URL || (process.env.API_URL ? `${process.env.API_URL.replace(/\/$/, '')}/telegram/webhook` : '');
+  out.setWebhook = (webhookUrl && process.env.TELEGRAM_WEBHOOK_SECRET) ? await api('setWebhook', { url: webhookUrl, secret_token: process.env.TELEGRAM_WEBHOOK_SECRET, drop_pending_updates: false }) : { skipped: 'TELEGRAM_WEBHOOK_URL or API_URL + TELEGRAM_WEBHOOK_SECRET not set' };
   if (username) out.botUsernameEnvMatches = username === me.result?.username;
 }
 console.log(JSON.stringify(out, null, 2));
