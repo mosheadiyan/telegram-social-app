@@ -61,6 +61,8 @@ services:
         sync: false # https://<tg-frontend>.onrender.com (fill after frontend service exists)
       - key: ADMIN_TELEGRAM_IDS
         sync: false # your numeric Telegram user ID (comma-separated)
+      - key: ADMIN_BOOTSTRAP_SECRET
+        generateValue: true # Render-generated; use once via POST /api/admin/bootstrap, then remove
       - key: WEB_ORIGIN
         sync: false # https://<tg-frontend>.onrender.com (CORS origin)
       - key: DB_HOST
