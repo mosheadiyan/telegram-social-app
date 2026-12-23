@@ -37,7 +37,6 @@ services:
     buildCommand: npm ci --include=dev && npm run build -w @tg/api
     startCommand: node apps/api/dist/server.js
     healthCheckPath: /api/health
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
         value: production
