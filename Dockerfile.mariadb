@@ -1,5 +1,7 @@
-# MariaDB 10.11 for the Render private service (persistent disk mounted at /var/lib/mysql).
-# Data directory is on the Render persistent disk — never the container layer.
+# MariaDB 10.11 as a Render free web service (no persistent disk on free plans —
+# data persists only while the instance/container filesystem lives; see deployment doc).
 FROM mariadb:10.11
-# Healthcheck used by the image entrypoint ecosystem / manual checks.
-HEALTHCHECK CMD mariadb-admin ping -h localhost -uroot -p"$MARIADB_ROOT_PASSWORD" || exit 1
+COPY scripts/render-mariadb-entrypoint.sh /render-mariadb-entrypoint.sh
+RUN chmod +x /render-mariadb-entrypoint.sh
+ENTRYPOINT ["/bin/bash", "/render-mariadb-entrypoint.sh"]
+CMD ["mariadbd"]

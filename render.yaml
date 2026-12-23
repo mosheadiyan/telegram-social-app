@@ -1,22 +1,18 @@
-# Render Blueprint — Telegram Social Platform
+# Render Blueprint — Telegram Social Platform (FREE tier)
 # Services (all in oregon for private networking):
-#   tg-mariadb  (private service, Docker mariadb:10.11, persistent disk /var/lib/mysql)
-#   tg-redis    (Render Key Value, internal-only)
-#   tg-api      (Node 22 web service)
-#   tg-frontend (static site)
+#   tg-mariadb  (Docker web service, mariadb:10.11, free plan — NO persistent disk on free)
+#   tg-redis    (Render Key Value free, internal-only)
+#   tg-api      (Node 22 web service, free plan — spins down when idle)
+#   tg-frontend (static site, free)
 # Secrets marked sync:false are prompted in the Render Dashboard at blueprint apply.
 # NEVER commit real secret values to this file.
 services:
-  - type: pserv
+  - type: web
     runtime: docker
     name: tg-mariadb
     dockerfilePath: ./Dockerfile.mariadb
-    plan: 0.5c-512mb
+    plan: free
     region: oregon
-    disk:
-      name: data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
     envVars:
       - key: MARIADB_ROOT_PASSWORD
         generateValue: true
@@ -26,19 +22,17 @@ services:
         value: tg
       - key: MARIADB_DATABASE
         value: tgsocial
-      - key: PORT
-        value: '3306'
 
   - type: keyvalue
     name: tg-redis
-    plan: 256mb
+    plan: free
     region: oregon
     ipAllowList: [] # internal connections only
 
   - type: web
     runtime: node
     name: tg-api
-    plan: 1c-2g
+    plan: free
     region: oregon
     buildCommand: npm ci --include=dev && npm run build -w @tg/api
     startCommand: node apps/api/dist/server.js
@@ -56,33 +50,36 @@ services:
       - key: TELEGRAM_BOT_USERNAME
         value: PrimeZempire_bot
       - key: TELEGRAM_WEBHOOK_SECRET
-        sync: false # long random string; must also be used for setWebhook secret_token
+        sync: false # must match the local .env value used for setWebhook secret_token
       - key: MINI_APP_URL
-        sync: false # https://<tg-frontend>.onrender.com (fill after frontend service exists)
+        sync: false # https://tg-frontend.onrender.com (adjust if Render assigns a different subdomain)
       - key: ADMIN_TELEGRAM_IDS
         sync: false # your numeric Telegram user ID (comma-separated)
       - key: ADMIN_BOOTSTRAP_SECRET
         generateValue: true # Render-generated; use once via POST /api/admin/bootstrap, then remove
       - key: WEB_ORIGIN
-        sync: false # https://<tg-frontend>.onrender.com (CORS origin)
+        sync: false # https://tg-frontend.onrender.com (CORS origin; adjust to assigned subdomain)
       - key: DB_HOST
         fromService:
-          type: pserv
+          type: web
           name: tg-mariadb
           property: host
       - key: DB_USER
         value: tg
       - key: DB_PASSWORD
         fromService:
-          type: pserv
+          type: web
           name: tg-mariadb
           envVarKey: MARIADB_PASSWORD
       - key: DB_NAME
         value: tgsocial
       - key: DB_PORT
-        value: '3306'
+        fromService:
+          type: web
+          name: tg-mariadb
+          property: port
       - key: DB_POOL_SIZE
-        value: '15'
+        value: '10'
       - key: REDIS_URL
         fromService:
           type: keyvalue
@@ -107,4 +104,4 @@ services:
         value: public, max-age=31536000, immutable
     envVars:
       - key: VITE_API_URL
-        sync: false # https://<tg-api>.onrender.com (fill after API service URL is known)
+        sync: false # https://tg-api.onrender.com (adjust to assigned subdomain)
