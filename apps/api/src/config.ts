@@ -34,7 +34,10 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     const pass = encodeURIComponent(process.env.DB_PASSWORD || '');
     const port = process.env.DB_PORT || '3306';
     const name = process.env.DB_NAME || 'tgsocial';
-    process.env.DATABASE_URL = `mysql://${user}:${pass}@${process.env.DB_HOST}:${port}/${name}`;
+    // Render private networking: bare service names resolve as <name>.internal (ENOTFOUND otherwise).
+    let dbHost = process.env.DB_HOST;
+    if (!dbHost.includes('.') && dbHost !== 'localhost') dbHost = `${dbHost}.internal`;
+    process.env.DATABASE_URL = `mysql://${user}:${pass}@${dbHost}:${port}/${name}`;
   }
   return {
     botToken: process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '',
